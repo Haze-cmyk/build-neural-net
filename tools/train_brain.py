@@ -1,4 +1,4 @@
-"""Train the letter net for the drawing pad on the start page and write it to js/brain.js. Same code as lesson 13, with more letters."""
+"""Train the net for letters and digits for the drawing pad on the start page and write it to js/brain.js. Same code as lesson 13, with more letters."""
 import base64, json, subprocess
 from pathlib import Path
 
@@ -7,11 +7,11 @@ ns = {}
 exec(json.loads(subprocess.check_output(["node", str(HERE / "dump.js")]))["SETUP"]["net loss adam letters"], ns)
 np, Net, Adam = ns["np"], ns["Net"], ns["Adam"]
 rng = np.random.default_rng(0)
-X, y = ns["make_letters"](40000, rng)
-X_val, y_val = ns["make_letters"](4000, rng)
-net = Net([256, 96, 26])
+X, y = ns["make_letters"](55000, rng, ns["SIGNS"])
+X_val, y_val = ns["make_letters"](6000, rng, ns["SIGNS"])
+net = Net([256, 128, 36])
 opt = Adam(net.params(), lr=0.003)
-steps = 12000
+steps = 15000
 for step in range(steps):
     pick = rng.integers(0, len(X), 128)
     loss, grad = ns["softmax_loss"](net.forward(X[pick] + rng.normal(0, 0.05, (128, 256))), y[pick])

@@ -167,22 +167,24 @@ def shift(image, dx, dy):
   ] });
 
 lesson({ id: "read-letters", stage: 2, title: "Teach it to read",
-  about: "Train the net on 3,000 letters, then draw one and see what it says.", mins: 30,
-  body: `You have all the parts now, and you can put them together. The net has 256 inputs for the pixels, 64 hidden neurons and 26 outputs. The training loop is the one you know, with ~softmax_loss~ in the middle.
+  about: "Train the net on 4,000 letters and digits, then draw one and see what it says.", mins: 30,
+  body: `You have all the parts now, and you can put them together. The net should read the digits as well, since they're drawn in exactly the same way. ~SIGNS~ is a string with the 26 letters and the 10 digits, so the net has 256 inputs for the pixels, 64 hidden neurons and 36 outputs. The training loop is the one you know, with ~softmax_loss~ in the middle.
 
 One thing is new. Instead of taking the plain step against the slope, the code uses *Adam*. It keeps an average of the last slopes for each weight, so it doesn't change direction at every bump, and it also keeps track of how large the slopes usually are and adjusts the step for each weight. You could train without it, but you'd have to look for a good learning rate much more carefully. With Adam, something around 0.003 works for most small nets.
 
-Press Run and wait a few seconds. First the computer draws the letters, and then the net trains on them. After that you get a drawing pad. Draw a capital letter, and the net you've just trained tells you what it sees, with its three best guesses. The small picture is your letter as the net gets it.
+Press Run and wait a few seconds. First the computer draws the letters and digits, and then the net trains on them. After that you get a drawing pad. Draw a capital letter or a single digit, and the net you've just trained tells you what it sees, with its three best guesses. The small picture is your drawing as the net gets it.
 
-Below that are some letters from the validation set that it got wrong. Most of them are hard to read for a person too, and that's a good sign.
+Some signs look the same when you write them by hand, such as O and 0, or I and a 1 without the small stroke at the top. The net can't know which one you meant, so in these cases look at the second guess too. If your project only needs digits, train it on ~"0123456789"~ instead of ~SIGNS~, and the problem is gone.
 
-Change things and run it again. With 8 hidden neurons it makes more than twice as many mistakes. If you train for only 50 steps, you can watch it mix up letters that look alike, such as O and D.`,
+Below that are some examples from the validation set that it got wrong. Most of them are hard to read for a person too, and that's a good sign.
+
+Change things and run it again. With 8 hidden neurons it makes more than twice as many mistakes. If you train for only 50 steps, you can watch it mix up signs that look alike, such as 8 and B.`,
   code: [{ t: "Train it, then draw", pre: "net loss adam letters", slow: 1, limit: 90, c: String.raw`rng = np.random.default_rng(0)
-print("drawing the training letters...")
-X, y = make_letters(3000, rng)
-X_val, y_val = make_letters(500, rng)                # never used for training
+print("drawing the training examples...")
+X, y = make_letters(4000, rng, SIGNS)                # letters and digits
+X_val, y_val = make_letters(500, rng, SIGNS)         # never used for training
 
-net = Net([256, 64, 26])
+net = Net([256, 64, len(SIGNS)])
 opt = Adam(net.params(), lr=0.003)
 losses = []
 
@@ -193,16 +195,16 @@ for step in range(1, 801):
     losses.append(loss)
     if step in (1, 50, 200, 800):
         right = (net.forward(X_val).argmax(axis=1) == y_val).mean()
-        print(f"step {step:3}   loss {loss:.3f}   new letters right: {right:.0%}")
+        print(f"step {step:3}   loss {loss:.3f}   new ones right: {right:.0%}")
 
-try_letters(net)                                     # the pad
+try_letters(net, SIGNS)                              # the pad
 
 guess = net.forward(X_val).argmax(axis=1)
 wrong = np.where(guess != y_val)[0][:8]
-pictures(X_val[wrong], labels=[f"{LETTERS[y_val[i]]}, it said {LETTERS[guess[i]]}" for i in wrong])` }],
-  traps: ["Judge the net by letters it hasn't seen. The loss on the training letters goes to almost 0 and tells you little.", "It only knows capital letters. For small letters or digits you'd add their shapes, and give the last layer one output for each."],
+pictures(X_val[wrong], labels=[f"{SIGNS[y_val[i]]}, it said {SIGNS[guess[i]]}" for i in wrong])` }],
+  traps: ["Judge the net by examples it hasn't seen. The loss on the training examples goes to almost 0 and tells you little.", "It reads one sign at a time. For a number like 42, cut the drawing into its digits first and give them to the net one by one."],
   quiz: [
-    { q: "You want it to read the ten digits as well. What has to change in ~Net([256, 64, 26])~?", o: ["26 becomes 36", "256 becomes 266", "64 becomes 74"], a: 0, w: "Each possible answer needs an output of its own, and the picture stays the same size." },
+    { q: "You want it to read the 26 small letters as well. What has to change in ~Net([256, 64, 36])~?", o: ["36 becomes 62", "256 becomes 282", "64 becomes 90"], a: 0, w: "Each possible answer needs an output of its own, and the picture stays the same size." },
     { q: "What does Adam do differently from the plain step?", o: ["It uses all the examples at once", "It adjusts the size of the step for each weight", "It doesn't need slopes"], a: 1, w: "It uses averages of past slopes to find a good step for each weight." }],
   ex: { pre: "net", p: "Write ~read(net, image, letters)~. ~image~ is a list of pixels. Send it through ~net.forward~ and return the letter with the highest score.",
     starter: String.raw`def read(net, image, letters):
@@ -228,16 +230,16 @@ lesson({ id: "your-handwriting", stage: 2, title: "Your own handwriting",
   about: "Find the letters it gets wrong for you, and teach it how you write them.", mins: 25,
   body: `The net learned from letters drawn by a program. When you use it, it gets letters drawn by you, and those are a little different. This gap between training and real use is one of the most common reasons why a net that looked great in testing disappoints later.
 
-You can close it with real examples, and you need surprisingly few. Choose a letter, draw it and save it, about five times for each letter you want to improve. Start with the ones that went wrong in the last lesson. The drawings are stored in this browser only.
+You can close it with real examples, and you need surprisingly few. Choose a letter or digit, draw it and save it, about five times for each one you want to improve. Start with the ones that went wrong in the last lesson. The drawings are stored in this browser only.
 
 The code first trains the net on computer-made letters, as before. Then it splits your drawings in two halves. One half goes into the training, and the other is only used to test, so you can see whether the net really understands your writing better or has only memorised the drawings it was shown.
 
-Your letters are few compared to the 3,000 others, so each one is used many times. In half of the examples in every batch, the code picks from your drawings and shifts them by up to one pixel. The computer-made letters stay in as well. Otherwise the net would quickly forget the letters you haven't drawn, which is called *catastrophic forgetting*.
+Your drawings are few compared to the 4,000 others, so each one is used many times. In half of the examples in every batch, the code picks from your drawings and shifts them by up to one pixel. The computer-made letters stay in as well. Otherwise the net would quickly forget the letters you haven't drawn, which is called *catastrophic forgetting*.
 
 Training a finished net a bit more on special examples is known as *fine-tuning*. It works the same for a big model as for this small one.`,
   code: [{ t: "Fine-tune it on your letters", pre: "net loss adam letters mine", widget: "collect", slow: 1, limit: 90, c: String.raw`rng = np.random.default_rng(0)
-X, y = make_letters(3000, rng)
-net = Net([256, 64, 26])
+X, y = make_letters(4000, rng, SIGNS)
+net = Net([256, 64, len(SIGNS)])
 opt = Adam(net.params(), lr=0.003)
 
 def train(steps, extra_X=None, extra_y=None):
@@ -257,15 +259,15 @@ if len(my_letters) < 4:
     print("Save at least 4 drawings above, then run this again.")
 else:
     MX = np.array([pixels for _, pixels in my_letters])
-    My = np.array([LETTERS.index(letter) for letter, _ in my_letters])
+    My = np.array([SIGNS.index(letter) for letter, _ in my_letters])
     test, learn = np.arange(len(My)) % 2 == 0, np.arange(len(My)) % 2 == 1
     right = lambda: f"{(net.forward(MX[test]).argmax(axis=1) == My[test]).sum()} of {test.sum()}"
     print("your test letters, before:", right())
     train(400, MX[learn], My[learn])
     print("your test letters, after: ", right())
-    pictures(MX, labels=[LETTERS[i] for i in net.forward(MX).argmax(axis=1)])
+    pictures(MX, labels=[SIGNS[i] for i in net.forward(MX).argmax(axis=1)])
 
-try_letters(net)` }],
+try_letters(net, SIGNS)` }],
   traps: ["Don't test on the drawings you trained with. The net will get them right even if it learned nothing useful.", "Save drawings with the right letter chosen. One wrong label in ten examples does a lot of damage."],
   quiz: [
     { q: "Why do the computer-made letters stay in the training?", o: ["To make it slower", "So the net doesn't forget the other letters", "Because yours have no labels"], a: 1, w: "If it only saw your five letters, nothing would stop it from losing the rest." }],

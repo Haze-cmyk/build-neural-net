@@ -73,7 +73,9 @@ def softmax_loss(scores, targets):
             v += 0.01 * (g * g - v)                  # average squared slope
             p -= self.lr * (m / (1 - 0.9 ** self.t)) / (np.sqrt(v / (1 - 0.99 ** self.t)) + 1e-8)
 ` },
-  letters: { what: 'make_letters(), to_image() and scribble(), which write training letters', show: String.raw`SHAPES = {"A": ..., "B": ...}    # every letter as pen strokes, for example
+  letters: { what: 'make_letters(), to_image() and scribble(), which write training letters', show: String.raw`LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+SIGNS = LETTERS + "0123456789"
+SHAPES = {"A": ..., "B": ...}    # every letter and digit as pen strokes, for example
 # A is a line 0,10 to 5,0 to 10,10, and a second one from 2,6.5 to 8,6.5
 
 GRID = np.stack(np.meshgrid(np.arange(16) + 0.5, np.arange(16) + 0.5), axis=-1).reshape(256, 1, 2)
@@ -109,13 +111,14 @@ def scribble(letter, rng):
         out.append(s @ M)
     return out
 
-def make_letters(n, rng):
-    """n pictures of random letters, and their numbers from 0 (A) to 25 (Z)."""
-    y = rng.integers(0, 26, n).astype(int)
-    X = np.stack([to_image(scribble(LETTERS[i], rng), rng.uniform(0.9, 1.6)) for i in y])
+def make_letters(n, rng, signs=LETTERS):
+    """n pictures of random signs, and the position of each one in signs, so 0 is A."""
+    y = rng.integers(0, len(signs), n).astype(int)
+    X = np.stack([to_image(scribble(signs[i], rng), rng.uniform(0.9, 1.6)) for i in y])
     return X, y
 `, code: String.raw`LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ"
-SHAPES = {}                                          # letter: ways to write it, each a list of pen strokes
+SIGNS = LETTERS + "0123456789"
+SHAPES = {}                                          # sign: ways to write it, each a list of pen strokes
 for line in """
 A 0,10 5,0 10,10 / 2,6.5 8,6.5
 A 0,10 0,4 2,1 5,0 8,1 10,4 10,10 / 0,6 10,6
@@ -155,6 +158,30 @@ X 0,0 9,10 / 9,0 0,10
 Y 0,0 5,5 10,0 / 5,5 5,10
 Y 0,0 5,5 / 10,0 3,10
 Z 0,0 9,0 0,10 9,10
+0 3,0 1,1 0,4 0,6 1,9 3,10 5,9 6,6 6,4 5,1 3,0
+1 2,2.5 5,0 5,10
+1 3,1.5 5,0 5,10
+1 2,2 5,0 5,10 / 2,10 8,10
+1 5,0 5,10
+2 0,2.5 1,0.7 3.5,0 6,0.8 7,3 5,6 0,10 7,10
+2 0,2 3,0 6.5,1.5 6,4.5 1,9 0.5,10 2,9 4,9.5 7,10
+3 0,1 3,0 6,1 7,2.5 5,4.5 2,5 5,5.3 7,7 6,9 3,10 0,9
+3 0,0 7,0 3,4 6,5 7,7.5 5,10 0,9
+4 1,0 0,6 8,6 / 6,2 6,10
+4 6,10 6,0 0,7 8,7
+4 4,0 0,6.5 8,6.5 / 6,4 6,10
+5 7,0 1,0 0.5,4.5 4,4 7,5.5 7,8 4,10 0,9
+5 1,0 0.7,4.5 4,4 7,6 6.5,9 3,10 0,9 / 1,0 7,0
+6 6,0 2,3 0,7 2,10 5,10 7,8 6,5.5 3,5 0.5,7
+6 5,0 1,3.5 0,7.5 2,10 5,9.5 6,7.5 4,5.5 0.5,7
+7 0,0 7,0 3,10
+7 0,0 7,0 3,10 / 1.5,5 7,5
+7 0,1.5 0,0 7,0 3,10
+8 7,1.5 4,0 1,1.5 2,4 6,6 7,8.5 4,10 1,8.5 2,6 6,4 7,1.5
+8 3.5,5 1,3.5 1,1 3.5,0 6,1 6,3.5 3.5,5 0.5,7 0.5,9 3.5,10 6.5,9 6.5,7 3.5,5
+9 7,2.5 6,5 2,5 0,3 1.5,0.5 5,0 7,2 7,6 6,10
+9 6.5,1 3.5,0 0,2 1,5 4,5 6.5,2 6.5,10
+9 7,2.5 5,5 1,4.5 0,2.5 2,0 5,0 7,2 7,6 5,10 1,9.5
 """.strip().split("\n"):
     strokes = [[tuple(map(float, p.split(","))) for p in s.split()] for s in line[2:].split("/")]
     SHAPES.setdefault(line[0], []).append(strokes)
@@ -192,10 +219,10 @@ def scribble(letter, rng):
         out.append(s @ M)
     return out
 
-def make_letters(n, rng):
-    """n pictures of random letters, and their numbers from 0 (A) to 25 (Z)."""
-    y = rng.integers(0, 26, n).astype(int)
-    X = np.stack([to_image(scribble(LETTERS[i], rng), rng.uniform(0.9, 1.6)) for i in y])
+def make_letters(n, rng, signs=LETTERS):
+    """n pictures of random signs, and the position of each one in signs, so 0 is A."""
+    y = rng.integers(0, len(signs), n).astype(int)
+    X = np.stack([to_image(scribble(signs[i], rng), rng.uniform(0.9, 1.6)) for i in y])
     return X, y
 ` },
   walk: { what: 'The Walker game', code: String.raw`class Walker:

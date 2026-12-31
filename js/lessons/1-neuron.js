@@ -1,8 +1,8 @@
 lesson({ id: "what-is-a-net", stage: 0, title: "What a neural net does",
   about: "Numbers go in, numbers come out, and the part in between is learned.", mins: 15,
-  body: `Draw a capital letter on the pad below, and a neural net tells you which one it thinks it is. Nobody wrote rules like "an A has two slanted lines" for it. It was shown thousands of letters together with the right answers, and it adjusted itself until its guesses were good.
+  body: `Draw a capital letter or a digit on the pad below, and a neural net tells you what it thinks it is. Nobody wrote rules like "an A has two slanted lines" for it. It was shown thousands of examples together with the right answers, and it adjusted itself until its guesses were good.
 
-A *neural net* is a function. You give it numbers, it does a lot of multiplying and adding, and it gives you numbers back. For the letters, the input is 256 numbers, one for the brightness of each pixel, and the output is 26 numbers, one score per letter. The highest score is the guess.
+A *neural net* is a function. You give it numbers, it does a lot of multiplying and adding, and it gives you numbers back. For the drawings, the input is 256 numbers, one for the brightness of each pixel, and the output is 36 numbers, one score for each letter and digit. The highest score is the guess.
 
 You can use the same thing for very different jobs, because all that changes is what the numbers stand for. In a game, the inputs could be the distance to the next obstacle and your speed, and the outputs could be scores for jumping and for standing still.
 
@@ -15,7 +15,7 @@ for distance in [8, 5, 2, 1]:
     score = think(distance, speed=0.5)
     action = "jump" if score > 0 else "stand still"
     print(f"box is {distance} away: score {score:4.1f}, {action}")` }],
-  traps: ["A net only knows what it was trained on. If you draw a small letter or a heart, this one still picks one of the 26 capital letters.", "The scores aren't facts. The net can be very sure and still be wrong."],
+  traps: ["A net only knows what it was trained on. If you draw a small letter or a heart, this one still picks one of the 26 capital letters or 10 digits.", "The scores aren't facts. The net can be very sure and still be wrong."],
   quiz: [
     { q: "What changes when a net learns?", o: ["The weights inside it", "The Python code", "The number of inputs"], a: 0, w: "The code stays the same. Only the numbers it multiplies with change." },
     { q: "A net for a game gets the distance to an enemy and the player's health. How many inputs is that?", o: ["1", "2", "26"], a: 1, w: "Every number you pass in is one input." }],

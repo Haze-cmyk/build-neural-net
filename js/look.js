@@ -35,9 +35,9 @@ const Look = (() => {
   /* A square to draw on. change(strokes) is called while you draw. */
   function pad(change) {
     const cv = make("canvas", { width: 520, height: 520, className: "pad" }), c = cv.getContext("2d"); let S = [], on = false;
-    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Drawing pad. Draw a letter with your mouse or finger.");
+    cv.setAttribute("role", "img"); cv.setAttribute("aria-label", "Drawing pad. Draw a letter or digit with your mouse or finger.");
     const draw = () => { c.clearRect(0, 0, 520, 520); c.lineWidth = 26; c.lineCap = c.lineJoin = "round"; c.strokeStyle = css("--ink");
-      if (!S.length) { c.fillStyle = css("--soft"); c.font = "28px sans-serif"; c.textAlign = "center"; c.fillText("Draw a letter here", 260, 268); }
+      if (!S.length) { c.fillStyle = css("--soft"); c.font = "28px sans-serif"; c.textAlign = "center"; c.fillText("Draw here", 260, 268); }
       S.forEach((s) => { c.beginPath(); c.moveTo(...s[0]); s.forEach((p) => c.lineTo(...p)); if (s.length === 1) c.lineTo(s[0][0] + 0.1, s[0][1]); c.stroke(); }); };
     const at = (e) => { const r = cv.getBoundingClientRect(); return [520 * (e.clientX - r.left) / r.width, 520 * (e.clientY - r.top) / r.height].map((v) => Math.round(Math.max(0, Math.min(520, v)))); };
     cv.onpointerdown = (e) => { e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch {} on = true; S.push([at(e)]); draw(); change(S); };
@@ -94,15 +94,16 @@ const Look = (() => {
   /* ---------- things above the editor that give Python something of yours ---------- */
   const store = (k, v) => { try { if (v === undefined) return JSON.parse(localStorage.getItem(k)); localStorage.setItem(k, JSON.stringify(v)); } catch { return null; } };
   const py = (x) => "[" + x.map((v) => +v.toFixed(3)).join(",") + "]";
+  const SIGNS = [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789"];
   const WIDGETS = {
-    guess: () => ({ el: letters(BRAIN, [..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"]), setup: () => "" }),
+    guess: () => ({ el: letters(BRAIN, SIGNS), setup: () => "" }),
     draw() { let S = []; const p = pad((s) => { S = s; }); return { el: make("div", { className: "drawing" }, make("div", {}, p.el, button("Clear", () => p.clear()))), setup: () => (S.length ? `\ndrawing = np.array(${py(toImage(S))}).reshape(16, 16)\n` : "") }; },
     collect() {
       const KEY = "first-stop-nets-letters"; let mine = store(KEY) || [];
-      const pick = make("select", {}, ...[..."ABCDEFGHIJKLMNOPQRSTUVWXYZ"].map((l) => make("option", { textContent: l }))), note = make("p", { className: "tip" }), p = pad(() => {}); note.setAttribute("role", "status");
+      const pick = make("select", {}, ...SIGNS.map((l) => make("option", { textContent: l }))), note = make("p", { className: "tip" }), p = pad(() => {}); note.setAttribute("role", "status");
       const say = () => { const n = {}; mine.forEach((m) => { n[m[0]] = (n[m[0]] || 0) + 1; }); note.textContent = mine.length ? `Saved: ${Object.entries(n).sort().map(([l, k]) => `${l} × ${k}`).join(", ")}` : "Nothing saved yet."; }; say();
-      const add = button("Save this drawing", () => { if (!p.strokes.length) { note.textContent = "Draw the letter first."; return; } mine.push([pick.value, toImage(p.strokes).map((v) => +v.toFixed(3))]); mine = mine.slice(-300); store(KEY, mine); p.clear(); say(); }, "main");
-      return { el: make("div", { className: "drawing" }, make("div", {}, p.el), make("div", {}, make("label", {}, "This is the letter ", pick), make("div", { className: "bar" }, add, button("Clear", () => p.clear()), button("Delete all saved", () => { mine = []; store(KEY, mine); say(); })), note)), setup: () => (mine.length ? `\nmy_letters = [${mine.map(([l, x]) => `("${l}", ${py(x)})`).join(",")}]\n` : "") };
+      const add = button("Save this drawing", () => { if (!p.strokes.length) { note.textContent = "Draw something first."; return; } mine.push([pick.value, toImage(p.strokes).map((v) => +v.toFixed(3))]); mine = mine.slice(-300); store(KEY, mine); p.clear(); say(); }, "main");
+      return { el: make("div", { className: "drawing" }, make("div", {}, p.el), make("div", {}, make("label", {}, "This is ", pick), make("div", { className: "bar" }, add, button("Clear", () => p.clear()), button("Delete all saved", () => { mine = []; store(KEY, mine); say(); })), note)), setup: () => (mine.length ? `\nmy_letters = [${mine.map(([l, x]) => `("${l}", ${py(x)})`).join(",")}]\n` : "") };
     },
     walk() {
       const cv = screen("A small game. Walk to the yellow flag and stand still on it."), c = cv.getContext("2d"), note = make("p", { className: "tip", textContent: "Use the arrow keys, or hold the buttons. Walk to the yellow circle, and let go to stand still on it." }), M = [[0, 0], [-0.25, 0], [0.25, 0], [0, -0.25], [0, 0.25]], KEYS = { ArrowLeft: 1, ArrowRight: 2, ArrowUp: 3, ArrowDown: 4 };

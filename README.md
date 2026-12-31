@@ -4,7 +4,7 @@ A free course that teaches you to build your own neural net from nothing, in Pyt
 
 **Start here: https://haze-cmyk.github.io/build-neural-net/**
 
-You begin with a single neuron and end with a net that reads the letters you draw. After that you save it, run it on a web page or in Roblox, Unity and Godot, and teach characters in a game to walk, jump, balance and stand still when they should.
+You begin with a single neuron and end with a net that reads the letters and digits you draw. After that you save it, run it on a web page or in Roblox, Unity and Godot, and teach characters in a game to walk, jump, balance and stand still when they should.
 
 - 27 lessons in 6 stages, with code you can change and run on the page
 - 54 tasks with tests, hints and solutions, and a short quiz in every lesson

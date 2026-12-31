@@ -34,10 +34,10 @@
     const [a, b] = count(), n = nextUp(), all = a === LESSONS.length, doing = LESSONS.filter((l) => S.doing[l.id]).length;
     const LAST = LESSONS.length; 
     main.innerHTML = `<div class="wrap hero"><section class="intro"><h1>Build your own neural net</h1>
-      <p>In this course you write a neural net yourself, in plain Python. It learns to read the letters you draw, and then to walk, stand still, jump and balance in small games. You also learn how to save it and use it in your own projects. You need basic Python. If you don't know any yet, do the first six lessons of <a href="https://haze-cmyk.github.io/python-dsa/">First Stop DSA</a> before you start.</p>
+      <p>In this course you write a neural net yourself, in plain Python. It learns to read the letters and digits you draw, and then to walk, stand still, jump and balance in small games. You also learn how to save it and use it in your own projects. You need basic Python. If you don't know any yet, do the first six lessons of <a href="https://haze-cmyk.github.io/python-dsa/">First Stop DSA</a> before you start.</p>
       <p class="go"><a class="btn dark" href="#${n.id}">${all ? "Open the last lesson" : a || doing ? `Continue: ${esc(n.title)}` : "Start lesson 1"}</a></p>
       <p class="far">${meter(a, LAST, doing)} ${a} of ${LAST} lessons done, ${b} of ${ALL.length} tasks solved</p></section>
-      <section class="demo"><h2>Draw a capital letter</h2><p>This net was trained with the code from lesson 13, and by then you'll have made one like it yourself.</p><div id="demo"></div></section></div>
+      <section class="demo"><h2>Draw a capital letter or a digit</h2><p>You train a net like this one yourself in lesson 13. An O and a 0 can look the same, so check the second guess too.</p><div id="demo"></div></section></div>
       <div class="wrap views"><h2>Lessons</h2></div>
       <div class="wrap">${STAGES.map((s, i) => { const L = LESSONS.filter((l) => l.stage === i), k = L.filter((l) => S.done[l.id]).length;
         return `<details class="part" id="stage-${i + 1}" ${L.includes(n) ? "open" : ""}><summary>${s.name}<span class="small">${meter(k, L.length)} ${k} of ${L.length} done</span></summary><ol>${L.map((l) => `<li><a href="#${l.id}" class="${state(l.id)}"><i class="st"></i><span>${LESSONS.indexOf(l) + 1}</span><b>${esc(l.title)}</b><em>${l.mins} min</em><p>${esc(l.about)}</p></a></li>`).join("")}</ol></details>`; }).join("")}</div>

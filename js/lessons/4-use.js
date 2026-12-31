@@ -4,17 +4,17 @@ lesson({ id: "save-load", stage: 3, title: "Save your net",
 
 A good format is *JSON*. It's plain text, and every language can read it. The file only has to contain the tables ~W~ and the lists ~b~, since the sizes of the layers can be seen from them.
 
-Python prints about 17 digits for each number, and nobody needs that many. With 4 digits after the point the file gets much smaller, and the answers hardly change. The letter net has about 18,000 numbers, so it fits into a file of roughly 150 KB.
+Python prints about 17 digits for each number, and nobody needs that many. With 4 digits after the point the file gets much smaller, and the answers hardly change. The letter net has almost 19,000 numbers, so it fits into a file of roughly 150 KB.
 
-When you load a net, check that it gives the same answers as before. The example does this with the validation letters. If the results differ, something got lost on the way, for instance the order of rows and columns.
+When you load a net, check that it gives the same answers as before. The example does this with the validation examples. If the results differ, something got lost on the way, for instance the order of rows and columns.
 
 The code ends with two files you can download. ~letters.json~ is for Python and game engines. ~letters.js~ has the same content with ~const NET =~ in front, so a web page can load it like any other script. You'll need it in the next lesson.`,
   code: [{ t: "Train, save, load and compare", pre: "net loss adam letters", slow: 1, limit: 90, c: String.raw`import json
 
 rng = np.random.default_rng(0)
-X, y = make_letters(3000, rng)
-X_val, y_val = make_letters(300, rng)
-net = Net([256, 64, 26])
+X, y = make_letters(4000, rng, SIGNS)                # letters and digits
+X_val, y_val = make_letters(300, rng, SIGNS)
+net = Net([256, 64, len(SIGNS)])
 opt = Adam(net.params(), lr=0.003)
 for _ in range(800):
     pick = rng.integers(0, len(X), 64)
@@ -37,7 +37,7 @@ copy = from_json(text)
 a, b = net.forward(X_val), copy.forward(X_val)
 print("numbers:", sum(p.size for p in net.params()), "  file:", len(text) // 1024, "KB")
 print("biggest difference in a score:", round(abs(a - b).max(), 4))
-print("same guess for", (a.argmax(1) == b.argmax(1)).sum(), "of", len(a), "letters")
+print("same guess for", (a.argmax(1) == b.argmax(1)).sum(), "of", len(a), "drawings")
 
 save_file("letters.json", text)
 save_file("letters.js", "const NET = " + text + ";")` }],
@@ -68,7 +68,7 @@ lesson({ id: "any-language", stage: 3, title: "Run it in any language",
 
 The first example shows those loops in Python without NumPy. If you can read this function, you can write it in any language. For each layer you start with the biases, add each input times its row of weights, and cut off negative numbers on every layer except the last. The result is the same as with NumPy.
 
-After that comes a complete web page. Save it as ~index.html~, put the ~letters.js~ you downloaded in the last lesson next to it, and open it with a double click. You can draw a letter, and your net reads it, without a server or an internet connection. The function ~toImage~ centres and scales the drawing exactly as in the training, and that part is just as important as the net.
+After that comes a complete web page. Save it as ~index.html~, put the ~letters.js~ you downloaded in the last lesson next to it, and open it with a double click. You can draw a letter or a digit, and your net reads it, without a server or an internet connection. The function ~toImage~ centres and scales the drawing exactly as in the training, and that part is just as important as the net.
 
 The last three are for game engines. In Roblox, Unity and Godot you load the JSON text once when the game starts and then call the function whenever a character has to decide something. A net with 10 inputs and 32 hidden neurons needs only a few hundred multiplications, so dozens of characters can think many times per second.`,
   code: [
@@ -91,14 +91,14 @@ def run(net, x):                                     # no NumPy in here
 inputs = [0.5, -1.0, 2.0]
 print("loops:", [round(v, 6) for v in run(json.loads(text), inputs)])
 print("NumPy:", net.forward(np.array(inputs)).round(6).tolist())` },
-    { t: "A web page that reads your letters", where: "your browser, saved as index.html next to letters.js", python: false, c: String.raw`<!DOCTYPE html>
+    { t: "A web page that reads your letters and digits", where: "your browser, saved as index.html next to letters.js", python: false, c: String.raw`<!DOCTYPE html>
 <meta charset="utf-8">
 <title>Letter reader</title>
 <canvas id="pad" width="300" height="300" style="border:1px solid; touch-action:none"></canvas>
 <p><button id="clear">Clear</button> <b id="guess" style="font-size:40px"></b></p>
 <script src="letters.js"></script>
 <script>
-const LETTERS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+const SIGNS = "ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
 const pad = document.getElementById("pad"), pen = pad.getContext("2d");
 let strokes = [], drawing = false;
 
@@ -144,7 +144,7 @@ window.onpointerup = () => {
   if (!drawing) return;
   drawing = false;
   const scores = run(NET, toImage(strokes));
-  document.getElementById("guess").textContent = LETTERS[scores.indexOf(Math.max(...scores))];
+  document.getElementById("guess").textContent = SIGNS[scores.indexOf(Math.max(...scores))];
 };
 document.getElementById("clear").onclick = () => {
   strokes = []; pen.clearRect(0, 0, 300, 300); document.getElementById("guess").textContent = "";
